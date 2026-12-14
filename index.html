@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แผนที่โรงเรียนสุรวิทยาคาร</title>
+<meta name="claude:search" content="แผนที่นำทางภายในโรงเรียนสุรวิทยาคาร จังหวัดสุรินทร์ สำหรับผู้ปกครองและแขก เลือกจุดเริ่มต้นกับปลายทาง แล้วระบบจะวาดเส้นทางเดิน บอกระยะทาง เวลา และทิศเลี้ยวทีละขั้น ตัวแผนที่วาดผังอาคารเป็นสีตามหลังคาจริง ซูมและเลื่อนได้ คล้ายแผนที่ในห้างหรือแผนที่วิทยาเขต">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121a20);--ink:light-dark(#16212b,#e8eef2);--mute:light-dark(#5b6873,#9aa8b3);
+--band:#10324a;--accent:#e5007d;--line:light-dark(#dfe5ea,#26323b);--card:light-dark(#f4f7f9,#1a242c);
+--out:light-dark(#dde2dc,#0d1317);--lot:light-dark(#eef1ea,#1a2420);--road:light-dark(#ffffff,#2d3a42);--roadEdge:light-dark(#c3cbd1,#3c4b55);
+--walk:light-dark(#ffffff,#33424b);--field:light-dark(#86b36d,#3f6a35);--water:light-dark(#76aed0,#24506b);--wall:#e5007d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.app{display:grid;grid-template-rows:auto 60vh auto;min-height:100vh}
+header{background:var(--band);color:#fff;padding:14px 18px}
+header h1{margin:0;font-size:clamp(22px,4vw,32px);line-height:1.1;font-weight:700}
+header p{margin:4px 0 0;opacity:.85;font-size:14px}
+.map{position:relative;overflow:hidden;background:var(--out);touch-action:none;grid-row:2}
+.panel{grid-row:3}
+svg#m{width:100%;height:100%;display:block;cursor:grab;user-select:none;-webkit-user-select:none}
+svg#m.drag{cursor:grabbing}
+.panel{padding:18px;display:grid;gap:16px;align-content:start}
+@media(min-width:900px){
+ .app{grid-template-columns:400px 1fr;grid-template-rows:auto 1fr;height:100vh}
+ header{grid-column:1/3}
+ .panel{grid-row:2;grid-column:1;overflow:auto;border-right:1px solid var(--line)}
+ .map{grid-row:2;grid-column:2}
+}
+.route{display:grid;grid-template-columns:28px 1fr;gap:8px 10px;align-items:center}
+.dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;justify-self:center}
+.dot.a{background:var(--band)}.dot.b{background:var(--accent)}
+select,input[type=search]{width:100%;min-height:46px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{font-size:14px;color:var(--mute);margin:0}
+.msg.warn{color:light-dark(#9a3b00,#ffb37a)}
+.sum{display:none;background:var(--band);color:#fff;border-radius:14px;padding:14px 16px}
+.sum.on{display:block}
+.sum .k b{font-size:34px;line-height:1.05;font-weight:700}
+.sum .k{display:flex;gap:22px;flex-wrap:wrap;align-items:baseline}
+.sum span{opacity:.85;font-size:14px}
+ol.steps{margin:10px 0 0;padding-left:22px;font-size:15px}
+ol.steps li{padding:3px 0}
+h2{font-size:17px;margin:0 0 8px}
+.list{display:grid;gap:6px;max-height:320px;overflow:auto;padding-right:4px}
+.item{display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.item i{width:16px;height:16px;border-radius:4px;flex:none;border:1px solid #0003}
+.item small{color:var(--mute);margin-left:auto;font-size:13px}
+.zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:22px;cursor:pointer;box-shadow:0 2px 6px #0002}
+.card{position:absolute;left:12px;right:12px;bottom:12px;max-width:380px;background:var(--bg);border-radius:14px;padding:14px;box-shadow:0 6px 24px #0004;display:none}
+.card.on{display:block}
+.card h3{margin:0;font-size:20px}
+.card p{margin:2px 0 10px;color:var(--mute);font-size:14px}
+.card .x{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;font-size:22px;cursor:pointer}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px;display:none;max-width:90%}
+details{font-size:14px;color:var(--mute)}
+details summary{cursor:pointer;min-height:32px}
+details code{color:var(--ink)}
+/* map */
+.bld rect{stroke:#0004;stroke-width:1.5}
+.bld{cursor:pointer}
+.bld:hover rect,.bld.sel rect{stroke:var(--accent);stroke-width:5}
+.bld.hit rect{stroke:var(--accent);stroke-width:6}
+.lbl{font:600 18px "IBM Plex Sans Thai",sans-serif;fill:#14202a;paint-order:stroke;stroke:#ffffffd0;stroke-width:4px;pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.rlbl{font:600 22px "IBM Plex Sans Thai",sans-serif;fill:var(--mute);pointer-events:none;text-anchor:middle;dominant-baseline:central}
+#route{fill:none;stroke:var(--accent);stroke-width:12;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2 22;animation:flow 1s linear infinite}
+#routeBase{fill:none;stroke:var(--accent);stroke-opacity:.28;stroke-width:22;stroke-linecap:round;stroke-linejoin:round}
+@keyframes flow{to{stroke-dashoffset:-24}}
+@media(prefers-reduced-motion:reduce){#route{animation:none;stroke-dasharray:none}}
+.pulse{animation:pulse 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{from{opacity:.6;transform:scale(1)}to{opacity:0;transform:scale(3)}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none;opacity:0}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <h1>แผนที่โรงเรียนสุรวิทยาคาร</h1>
+ <p>เลือกจุดที่คุณอยู่และที่ที่จะไป แล้วเดินตามเส้นสีชมพู</p>
+</header>
+
+<aside class="panel">
+ <section>
+  <div class="route">
+   <span class="dot a">A</span>
+   <select id="from" aria-label="จุดเริ่มต้น"></select>
+   <span></span>
+   <div class="row">
+    <button class="btn" id="gps" type="button">ใช้ตำแหน่งปัจจุบัน (GPS)</button>
+    <button class="btn" id="swap" type="button" aria-label="สลับจุดเริ่มต้นกับปลายทาง">สลับ ⇅</button>
+   </div>
+   <span class="dot b">B</span>
+   <select id="to" aria-label="จุดหมายปลายทาง"></select>
+  </div>
+  <p class="msg" id="gpsMsg" style="margin-top:8px"></p>
+ </section>
+
+ <section class="sum" id="sum" aria-live="polite">
+  <div class="k"><div><b id="dist">0</b> <span>เมตร</span></div><div><b id="time">0</b> <span>นาทีเดิน</span></div></div>
+  <ol class="steps" id="steps"></ol>
+ </section>
+
+ <section>
+  <h2>สถานที่ในโรงเรียน</h2>
+  <input type="search" id="q" placeholder="ค้นหาอาคาร เช่น อาคาร 3" aria-label="ค้นหาสถานที่" style="margin-bottom:8px">
+  <div class="list" id="list"></div>
+ </section>
+
+ <p class="msg">ผังอาคารวาดจากภาพดาวเทียม ชื่ออาคารเป็นชื่อตัวอย่าง รอโรงเรียนยืนยันชื่อและหน้าที่ของแต่ละอาคาร</p>
+
+ <details>
+  <summary>สำหรับผู้ดูแลแผนที่ (ทำป้าย QR / หาพิกัด)</summary>
+  <p>ใส่รหัสต่อท้ายลิงก์ของแผนที่เพื่อตั้งจุดเริ่มต้นอัตโนมัติ เช่น ติดป้าย QR ที่ประตูหน้าด้วยลิงก์ที่ลงท้าย <code>#from-gate-front</code> หรือส่งลิงก์ที่ลงท้าย <code>#to-b5</code> ให้แขกเพื่อเปิดเส้นทางไปอาคารนั้นทันที</p>
+  <div id="codes"></div>
+  <p><label><input type="checkbox" id="pick"> โหมดหาพิกัด: แตะแผนที่เพื่อดูพิกัด x,y สำหรับแก้ไขข้อมูลอาคาร</label></p>
+ </details>
+</aside>
+
+<main class="map" id="mapWrap">
+ <svg id="m" viewBox="330 170 1350 1060" preserveAspectRatio="xMidYMid meet" role="img" aria-label="แผนที่ผังโรงเรียนสุรวิทยาคาร">
+  <g id="base"></g>
+  <g id="paths"></g>
+  <g id="blds"></g>
+  <path id="routeBase" d=""/>
+  <path id="route" d=""/>
+  <g id="marks"></g>
+  <g id="overlay"></g>
+ </svg>
+ <div class="zoom">
+  <button type="button" id="zi" aria-label="ซูมเข้า">+</button>
+  <button type="button" id="zo" aria-label="ซูมออก">−</button>
+  <button type="button" id="zr" aria-label="ดูทั้งโรงเรียน" style="font-size:20px">⤢</button>
+ </div>
+ <div class="toast" id="toast"></div>
+ <div class="card" id="card">
+  <button class="x" id="cx" type="button" aria-label="ปิด">×</button>
+  <h3 id="cn"></h3>
+  <p id="ci"></p>
+  <div class="row">
+   <button class="btn pri" id="cTo" type="button">นำทางไปที่นี่</button>
+   <button class="btn" id="cFrom" type="button">เริ่มจากที่นี่</button>
+  </div>
+ </div>
+</main>
+</div>
+
+<script>
+{
+/* ============ ข้อมูลแผนที่ (แก้ไขได้) ============
+   พิกัดทั้งหมดเป็นพิกเซลบนผังที่วาดจากภาพ Google Earth (x ไปทางขวา, y ลงล่าง)
+   ประตูหน้า = ฝั่งถนนหลักเมือง (ล่าง), ประตูหลัง = ฝั่งซอยเทศบาล 5 (บน), ถนนสิรินธร = ซ้าย */
+
+// โหนดทางเดิน
+const N={
+ gB:[1200,258],r1:[1203,330],r2:[1203,395],r3:[1200,455],r4:[1198,630],r5:[1196,700],r6:[1193,840],r7:[1191,930],r8:[1189,1000],r85:[1188,1035],r9:[1187,1080],gF:[1186,1148],
+ hm:[1140,630],h4:[1085,630],h3:[960,630],h25:[850,631],h2:[780,632],h1:[660,630],w1:[560,598],
+ fd:[960,668],f0:[776,705],f1:[776,770],f2:[776,880],s2:[776,1000],s0:[490,1000],s1:[530,1000],s3:[950,1000],s4:[1100,1000],
+ v1:[1075,560],v15:[1062,490],v2:[1070,440],v3:[1020,438],
+ l2:[660,520],l3:[680,440],l4:[685,330],
+ t1:[1380,395],t2:[1552,395],a1:[1380,455],a2:[1552,455],
+ b1:[1380,692],b2:[1545,705],c1:[1370,840],c2:[1530,845],d1:[1320,935],d2:[1520,935],k1:[1400,1035],k2:[1590,1035]
+};
+const MAIN=['gB','r1','r2','r3','r4','r5','r6','r7','r8','r85','r9','gF'];
+const E=[
+ ...MAIN.slice(1).map((n,i)=>[MAIN[i],n]),
+ ['r4','hm'],['hm','h4'],['h4','h3'],['h3','h25'],['h25','h2'],['h2','h1'],['h1','w1'],['h3','fd'],
+ ['h2','f0'],['f0','f1'],['f1','f2'],['f2','s2'],['s0','s1'],['s1','s2'],['s2','s3'],['s3','s4'],['s4','r8'],
+ ['h4','v1'],['v1','v15'],['v15','v2'],['v2','v3'],['v2','r3'],
+ ['h1','l2'],['l2','l3'],['l3','l4'],
+ ['r2','t1'],['t1','t2'],['r3','a1'],['a1','a2'],['a2','t2'],
+ ['r5','b1'],['b1','b2'],['b2','c2'],['r6','c1'],['c1','c2'],['c2','d2'],['r7','d1'],['d1','d2'],['r85','k1'],['k1','k2'],['d2','k2']
+];
+
+// สถานที่: id, ชื่อ, ประเภท, ข้อมูล, รูปทรง [x1,y1,x2,y2], สีหลังคา, ประตู [x,y], เชื่อมกับโหนด, solar=มีแผงโซลาร์
+const P=[
+ {id:'gate-front',name:'ประตูหน้า (ถนนหลักเมือง)',cat:'ประตู',info:'ทางเข้าหลักจากถนนหลักเมือง',node:'gF'},
+ {id:'gate-back',name:'ประตูหลัง (ซอยเทศบาล 5)',cat:'ประตู',info:'ทางเข้าด้านซอยเทศบาล 5',node:'gB'},
+ {id:'b1',name:'อาคาร 1',cat:'อาคาร',r:[[1200,305,1545,380]],c:'#e39a52',door:[1370,382],node:'t1'},
+ {id:'b2',name:'อาคาร 2',cat:'อาคาร',r:[[1205,472,1540,535]],c:'#b4c6dc',solar:1,door:[1370,470],node:'a1'},
+ {id:'b3',name:'อาคาร 3',cat:'อาคาร',r:[[1210,537,1535,615]],c:'#8d979d',door:[1206,580],node:'r4'},
+ {id:'b4',name:'อาคาร 4',cat:'อาคาร',r:[[1260,617,1530,678]],c:'#c3d2e2',solar:1,door:[1380,680],node:'b1'},
+ {id:'b5',name:'อาคาร 5',cat:'อาคาร',r:[[1245,755,1505,825]],c:'#c3d2e2',solar:1,door:[1370,828],node:'c1'},
+ {id:'b6',name:'อาคาร 6',cat:'อาคาร',r:[[1248,865,1400,925]],c:'#c3d2e2',solar:1,door:[1320,927],node:'d1'},
+ {id:'b7',name:'อาคาร 7',cat:'อาคาร',r:[[1237,945,1570,1010]],c:'#9aa3aa',solar:1,door:[1400,1012],node:'k1'},
+ {id:'b8',name:'อาคาร 8',cat:'อาคาร',r:[[1285,1057,1600,1125]],c:'#a3b58f',door:[1420,1055],node:'k1'},
+ {id:'b9',name:'อาคาร 9',cat:'อาคาร',r:[[935,315,1110,422]],c:'#e9eef3',door:[1020,424],node:'v3'},
+ {id:'b10',name:'อาคาร 10',cat:'อาคาร',r:[[682,450,1025,525]],c:'#b9675b',door:[1030,490],node:'v15'},
+ {id:'b11',name:'อาคาร 11',cat:'อาคาร',r:[[665,528,1040,605]],c:'#3f80c4',door:[850,608],node:'h25'},
+ {id:'b12',name:'อาคาร 12',cat:'อาคาร',r:[[1095,450,1178,615]],c:'#a9c6dc',door:[1136,618],node:'hm'},
+ {id:'b13',name:'อาคาร 13',cat:'อาคาร',r:[[653,643,772,770]],c:'#f2d33d',door:[774,705],node:'f0'},
+ {id:'b14',name:'อาคาร 14',cat:'อาคาร',r:[[650,772,768,988]],c:'#e4ebf1',door:[770,880],node:'f2'},
+ {id:'b15',name:'อาคาร 15',cat:'อาคาร',r:[[495,265,665,365]],c:'#62686d',door:[668,330],node:'l4'},
+ {id:'b16',name:'อาคาร 16',cat:'อาคาร',r:[[490,367,680,450]],c:'#a9b9a6',door:[682,420],node:'l3'},
+ {id:'b17',name:'อาคาร 17',cat:'อาคาร',r:[[492,452,655,515],[462,515,655,580]],c:'#9fb4b9',door:[658,520],node:'l2'},
+ {id:'b18',name:'อาคาร 18',cat:'อาคาร',r:[[462,608,652,688],[450,690,650,748]],c:'#8fc7b9',door:[560,605],node:'w1'},
+ {id:'b19',name:'อาคาร 19',cat:'อาคาร',r:[[442,750,652,822],[512,825,650,985]],c:'#a8c8b0',door:[580,988],node:'s1'},
+ {id:'b20',name:'อาคาร 20',cat:'อาคาร',r:[[1212,270,1545,300]],c:'#aeb5bb',door:[1208,290],node:'r1'},
+ {id:'b21',name:'อาคาร 21',cat:'อาคาร',r:[[1545,537,1600,700]],c:'#8a5a44',door:[1560,702],node:'b2'},
+ {id:'b22',name:'อาคาร 22',cat:'อาคาร',r:[[1560,385,1605,533]],c:'#b9cce0',door:[1562,410],node:'t2'},
+ {id:'b23',name:'อาคาร 23',cat:'อาคาร',r:[[412,895,485,1028]],c:'#8d5c45',door:[488,1000],node:'s0'},
+ {id:'b24',name:'อาคาร 24',cat:'อาคาร',r:[[522,1018,580,1088]],c:'#9db7dc',door:[550,1016],node:'s1'},
+ {id:'b25',name:'อาคาร 25',cat:'อาคาร',r:[[920,945,985,990]],c:'#d98a5c',door:[950,994],node:'s3'},
+ {id:'field',name:'สนามฟุตบอล',cat:'สถานที่',info:'สนามกลางโรงเรียน',r:[[778,668,1145,958]],c:'field',door:[960,668],node:'fd'},
+ {id:'park1',name:'ลานจอดรถ (หน้าอาคาร 2)',cat:'สถานที่',r:[[1290,436,1500,458]],c:'park',door:[1395,455],node:'a1'},
+ {id:'park2',name:'ลานจอดรถ (หน้าอาคาร 11)',cat:'สถานที่',r:[[700,610,1060,622]],c:'park',door:[880,622],node:'h25'}
+];
+
+// มุมรั้วโรงเรียน: พิกัดจริง (ลองจิจูด, ละติจูด จาก OpenStreetMap) ↔ จุดบนผัง
+const CORNERS=[
+ {ll:[103.498718,14.8815118],xy:[450,215]},  // มุมเหนือ ถ.สิรินธร × ซ.เทศบาล 5
+ {ll:[103.5008323,14.8800915],xy:[1610,262]},// มุมตะวันออก
+ {ll:[103.4996101,14.8785343],xy:[1610,1170]},// มุมใต้ ถ.หลักเมือง
+ {ll:[103.497516,14.88009],xy:[390,1130]}    // มุมตะวันตก ถ.สิรินธร × ถ.หลักเมือง
+];
+const M_PER_PX=0.24, WALK=1.2; // เมตรต่อพิกเซล, ความเร็วเดิน ม./วินาที
+
+/* ============ โค้ด ============ */
+const $=id=>document.getElementById(id);
+const svg=$('m'),NS='http://www.w3.org/2000/svg';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byId=Object.fromEntries(P.map(p=>[p.id,p]));
+const center=p=>p.r?[(Math.min(...p.r.map(r=>r[0]))+Math.max(...p.r.map(r=>r[2])))/2,(Math.min(...p.r.map(r=>r[1]))+Math.max(...p.r.map(r=>r[3])))/2]:N[p.node];
+const d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+
+// กราฟ: เพิ่มโหนดประตูของแต่ละอาคาร
+const nodes={...N},adj={};
+const link=(a,b)=>{const w=d2(nodes[a],nodes[b]);(adj[a]??=[]).push([b,w]);(adj[b]??=[]).push([a,w])};
+E.forEach(([a,b])=>link(a,b));
+P.forEach(p=>{if(p.door){nodes['d:'+p.id]=p.door;link('d:'+p.id,p.node);p.key='d:'+p.id}else p.key=p.node});
+
+function dijkstra(g,s,t){
+ const dist={[s]:0},prev={},done=new Set();
+ while(true){
+  let u=null,best=Infinity;
+  for(const k in dist)if(!done.has(k)&&dist[k]<best){best=dist[k];u=k}
+  if(u===null)return null;
+  if(u===t)break;
+  done.add(u);
+  for(const [v,w] of g[u]||[]){const nd=best+w;if(nd<(dist[v]??Infinity)){dist[v]=nd;prev[v]=u}}
+ }
+ const path=[t];while(path[0]!==s)path.unshift(prev[path[0]]);
+ return {path,len:dist[t]};
+}
+
+// ---------- วาดแผนที่ ----------
+const el=(tag,attr,parent)=>{const e=document.createElementNS(NS,tag);for(const k in attr){const v=String(attr[k]);if((k==='fill'||k==='stroke')&&v.includes('('))e.style.setProperty(k,v);else e.setAttribute(k,v)}parent&&parent.appendChild(e);return e};
+const wall=CORNERS.map(c=>c.xy);
+const base=$('base');
+el('rect',{x:-2000,y:-2000,width:6000,height:6000,fill:'var(--out)'},base);
+[[[425,150],[358,1250],46],[[300,204],[1700,268],38],[[300,1136],[1700,1188],70],[[1626,150],[1630,1250],30]].forEach(([a,b,w])=>{
+ el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'var(--roadEdge)','stroke-width':w+4},base);
+ el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'var(--road)','stroke-width':w},base);
+});
+el('line',{x1:300,y1:1136,x2:1700,y2:1188,stroke:'#e9b949','stroke-width':2,'stroke-dasharray':'18 14'},base);
+el('polygon',{points:wall.join(' '),fill:'var(--lot)',stroke:'var(--wall)','stroke-width':5,'stroke-opacity':.55},base);
+[[760,270,1000,445],[585,1022,1030,1105]].forEach(([x1,y1,x2,y2])=>el('rect',{x:x1,y:y1,width:x2-x1,height:y2-y1,rx:14,fill:'var(--water)'},base));
+el('text',{x:880,y:255,class:'rlbl','font-size':18},base).textContent='สระน้ำ';
+el('text',{x:810,y:1064,class:'rlbl'},base).textContent='สระน้ำ';
+const rl=(x,y,rot,t)=>{const e=el('text',{x,y,class:'rlbl',transform:`rotate(${rot} ${x} ${y})`},base);e.textContent=t};
+rl(388,700,-86.5,'ถนนสิรินธร');rl(760,1159,2.1,'ถนนหลักเมือง');rl(760,226,2.6,'ซอยเทศบาล 5');rl(1660,720,90,'ฝั่งวิทยาลัยเทคนิคสุรินทร์');
+
+// ทางเดิน
+const pg=$('paths');
+E.forEach(([a,b])=>{const main=MAIN.includes(a)&&MAIN.includes(b);
+ el('line',{x1:N[a][0],y1:N[a][1],x2:N[b][0],y2:N[b][1],stroke:'var(--roadEdge)','stroke-width':main?26:16,'stroke-linecap':'round'},pg)});
+E.forEach(([a,b])=>{const main=MAIN.includes(a)&&MAIN.includes(b);
+ el('line',{x1:N[a][0],y1:N[a][1],x2:N[b][0],y2:N[b][1],stroke:'var(--walk)','stroke-width':main?22:12,'stroke-linecap':'round'},pg)});
+P.forEach(p=>{if(p.door)el('line',{x1:p.door[0],y1:p.door[1],x2:N[p.node][0],y2:N[p.node][1],stroke:'var(--walk)','stroke-width':8,'stroke-linecap':'round'},pg)});
+
+// อาคาร
+const bg=$('blds');
+P.forEach(p=>{
+ if(!p.r)return;
+ const g=el('g',{class:'bld','data-id':p.id,tabindex:0,role:'button','aria-label':p.name},bg);
+ p.r.forEach(([x1,y1,x2,y2])=>{
+  const fill=p.c==='field'?'var(--field)':p.c==='park'?'light-dark(#cfd6db,#3a4750)':p.c;
+  el('rect',{x:x1,y:y1,width:x2-x1,height:y2-y1,rx:p.c==='field'?6:3,fill},g);
+  if(p.solar){const w=x2-x1,h=y2-y1;el('rect',{x:x1+w*.04,y:y1+h*.6,width:w*.86,height:h*.22,fill:'#2c3d5c',stroke:'none',opacity:.7},g)}
+  else if(p.cat==='อาคาร'&&x2-x1>60&&y2-y1>40){const h=x2-x1>y2-y1;el('line',h?{x1:x1+4,y1:(y1+y2)/2,x2:x2-4,y2:(y1+y2)/2}:{x1:(x1+x2)/2,y1:y1+4,x2:(x1+x2)/2,y2:y2-4},g).setAttribute('style','stroke:#0002;stroke-width:2')}
+ });
+ if(p.c==='field'){const [x1,y1,x2,y2]=p.r[0];el('rect',{x:x1+24,y:y1+24,width:x2-x1-48,height:y2-y1-48,fill:'none',stroke:'#fff8','stroke-width':3},g);el('line',{x1:(x1+x2)/2,y1:y1+24,x2:(x1+x2)/2,y2:y2-24,stroke:'#fff8','stroke-width':3},g);el('circle',{cx:(x1+x2)/2,cy:(y1+y2)/2,r:40,fill:'none',stroke:'#fff8','stroke-width':3},g)}
+ const [cx,cy]=center(p),r=p.r[0],w=Math.max(...p.r.map(r=>r[2]-r[0])),h=Math.max(...p.r.map(r=>r[3]-r[1]));
+ if(p.c==='park')return;
+ const short=p.name.replace('อาคาร ','อ.');
+ const vertical=h>w*1.6&&w<90;
+ const t=el('text',{x:cx,y:cy,class:'lbl','font-size':Math.max(13,Math.min(24,(vertical?h:w)/(w<130||vertical?4:6))),transform:vertical?`rotate(-90 ${cx} ${cy})`:''},g);
+ t.textContent=w<130&&!vertical?short:p.name;
+});
+
+// ประตู
+const mk=$('marks');
+P.filter(p=>p.cat==='ประตู').forEach(p=>{const [x,y]=N[p.node];
+ const g=el('g',{class:'bld','data-id':p.id,tabindex:0,role:'button','aria-label':p.name},mk);
+ el('rect',{x:x-34,y:y-14,width:68,height:28,rx:8,fill:'var(--band)'},g);
+ const t=el('text',{x,y,class:'lbl',style:'fill:#fff;stroke:none','font-size':15},g);t.textContent=p.id==='gate-front'?'ประตูหน้า':'ประตูหลัง';
+});
+
+// ---------- ระบบพิกัด GPS → ผัง (homography 4 จุด) ----------
+const U=([lng,lat])=>[(lng-103.499)*1e4,(lat-14.88)*1e4];
+const H=(()=>{const A=[],b=[];CORNERS.forEach(({ll,xy})=>{const [u,v]=U(ll),[x,y]=xy;A.push([u,v,1,0,0,0,-u*x,-v*x]);b.push(x);A.push([0,0,0,u,v,1,-u*y,-v*y]);b.push(y)});
+ const n=8;for(let i=0;i<n;i++){let m=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];
+  for(let r=0;r<n;r++)if(r!==i){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
+ return b.map((v,i)=>v/A[i][i])})();
+const toXY=(lng,lat)=>{const [u,v]=U([lng,lat]),d=H[6]*u+H[7]*v+1;return [(H[0]*u+H[1]*v+H[2])/d,(H[3]*u+H[4]*v+H[5])/d]};
+// เข็มทิศ
+{const c=[103.4991,14.88],a=toXY(c[0],c[1]),b=toXY(c[0],c[1]+0.0004),ang=Math.atan2(b[0]-a[0],-(b[1]-a[1]))*180/Math.PI;
+ const g=el('g',{transform:`translate(1585 1210) rotate(${ang})`},$('overlay'));
+ el('circle',{r:24,fill:'var(--bg)',stroke:'var(--roadEdge)','stroke-width':2},g);
+ el('path',{d:'M0,-18 L7,4 L0,0 L-7,4Z',fill:'var(--accent)'},g);
+ const t=el('text',{y:12,class:'lbl','font-size':13,style:'stroke:none;fill:var(--ink)'},g);t.textContent='N';
+ const s=el('g',{transform:'translate(400 1212)'},$('overlay'));const px=50/M_PER_PX;
+ el('rect',{x:-8,y:-20,width:px+16,height:34,rx:6,fill:'var(--bg)',opacity:.9},s);
+ el('line',{x1:0,y1:6,x2:px,y2:6,stroke:'var(--ink)','stroke-width':4},s);
+ const st=el('text',{x:px/2,y:-6,class:'lbl','font-size':14,style:'stroke:none;fill:var(--ink)'},s);st.textContent='50 เมตร';}
+const inside=(pt,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>pt[1])!==(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)c=!c}return c};
+const cxw=wall.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);
+const wallBig=wall.map(p=>[cxw[0]+(p[0]-cxw[0])*1.12,cxw[1]+(p[1]-cxw[1])*1.12]);
+
+// ---------- ตัวเลือก ----------
+const cats=['ประตู','อาคาร','สถานที่'];
+const opts=()=>(me?'<option value="me">ตำแหน่งของฉัน (GPS)</option>':'')+cats.map(c=>`<optgroup label="${c}">${P.filter(p=>p.cat===c).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
+const from=$('from'),to=$('to');
+let me=null; // {xy}
+function fillSelects(){const f=from.value,t=to.value;from.innerHTML=opts();to.innerHTML='<option value="">— เลือกปลายทาง —</option>'+opts().replace('<option value="me">ตำแหน่งของฉัน (GPS)</option>','');from.value=f||'gate-front';to.value=t||''}
+fillSelects();
+from.value='gate-front';
+
+function renderList(){const q=$('q').value.trim().toLowerCase();
+ $('list').innerHTML=P.filter(p=>!q||(p.name+' '+(p.info||'')).toLowerCase().includes(q)).map(p=>{
+  const col=p.c==='field'?'var(--field)':p.c==='park'?'#cfd6db':p.c||'var(--band)';
+  return `<button class="item" type="button" data-go="${p.id}"><i style="background:${col}"></i>${esc(p.name)}<small>${esc(p.cat)}</small></button>`}).join('')||'<p class="msg">ไม่พบสถานที่</p>'}
+renderList();
+$('codes').innerHTML='<p>'+P.map(p=>`<code>#from-${p.id}</code> ${esc(p.name)}`).join('<br>')+'</p>';
+
+// ---------- คำนวณเส้นทาง ----------
+function graphWithMe(){
+ if(!me)return {g:adj,key:null};
+ // ฉายตำแหน่งลงทางเดินที่ใกล้ที่สุด
+ let best=null;
+ const all=[...E,...P.filter(p=>p.door).map(p=>['d:'+p.id,p.node])];
+ all.forEach(([a,b])=>{const A=nodes[a],B=nodes[b],dx=B[0]-A[0],dy=B[1]-A[1],L=dx*dx+dy*dy;let t=L?((me.xy[0]-A[0])*dx+(me.xy[1]-A[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));
+  const q=[A[0]+t*dx,A[1]+t*dy],d=d2(q,me.xy);if(!best||d<best.d)best={a,b,q,d}});
+ nodes.me=best.q;
+ const g={};for(const k in adj)g[k]=adj[k].slice();
+ g.me=[[best.a,d2(best.q,nodes[best.a])],[best.b,d2(best.q,nodes[best.b])]];
+ g[best.a].push(['me',g.me[0][1]]);g[best.b].push(['me',g.me[1][1]]);
+ return {g,key:'me'};
+}
+const keyOf=v=>v==='me'?'me':byId[v]?.key;
+let walker=null;
+function route(){
+ cancelAnimationFrame(walker);
+ const f=from.value,t=to.value;
+ $('route').setAttribute('d','');$('routeBase').setAttribute('d','');
+ document.querySelectorAll('.bld.hit').forEach(e=>e.classList.remove('hit'));
+ drawPins();
+ if(!f||!t||f===t){$('sum').classList.remove('on');return}
+ const {g}=graphWithMe();
+ const r=dijkstra(g,keyOf(f),keyOf(t));
+ if(!r){$('sum').classList.remove('on');return}
+ const pts=r.path.map(k=>nodes[k]);
+ if(f==='me')pts.unshift(me.xy);
+ const d='M'+pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join('L');
+ $('route').setAttribute('d',d);$('routeBase').setAttribute('d',d);
+ [f,t].forEach(id=>document.querySelector(`.bld[data-id="${id}"]`)?.classList.add('hit'));
+ const len=pts.slice(1).reduce((s,p,i)=>s+d2(p,pts[i]),0)*M_PER_PX;
+ $('dist').textContent=Math.round(len/5)*5;
+ $('time').textContent=Math.max(1,Math.round(len/WALK/60));
+ $('steps').innerHTML=steps(pts,f,t).map(s=>`<li>${s}</li>`).join('');
+ $('sum').classList.add('on');
+ drawPins(pts);
+ fit(pts);
+ walk(pts);
+ try{localStorage.setItem('swk-route',JSON.stringify({f:f==='me'?'':f,t}))}catch(e){}
+}
+function nearPlace(pt,skip){let best=null;P.forEach(p=>{if(!p.r||skip.includes(p.id)||p.c==='park')return;
+ const d=Math.min(...p.r.map(([x1,y1,x2,y2])=>Math.hypot(Math.max(x1-pt[0],0,pt[0]-x2),Math.max(y1-pt[1],0,pt[1]-y2))));if(d<45&&(!best||d<best.d))best={p,d}});return best?.p}
+function steps(pts,f,t){
+ const name=v=>v==='me'?'ตำแหน่งของคุณ':esc(byId[v].name);
+ const out=[`เริ่มที่ <b>${name(f)}</b>`];
+ let acc=0;
+ for(let i=1;i<pts.length;i++){
+  acc+=d2(pts[i],pts[i-1]);
+  if(i===pts.length-1)break;
+  const a=[pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]],b=[pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]];
+  const ang=Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1])*180/Math.PI;
+  if(Math.abs(ang)>32&&d2(pts[i+1],pts[i])>4){
+   const m=Math.round(acc*M_PER_PX);if(m>=3)out.push(`เดินตรงไปประมาณ ${m} เมตร`);
+   const lm=nearPlace(pts[i],[f,t]);
+   out.push(`${Math.abs(ang)>140?"กลับตัว":ang>0?"เลี้ยวขวา":"เลี้ยวซ้าย"}${lm?` (ใกล้${esc(lm.name)})`:""}`);
+   acc=0;
+  }
+ }
+ const m=Math.round(acc*M_PER_PX);if(m>=3)out.push(`เดินตรงไปประมาณ ${m} เมตร`);
+ out.push(`ถึง <b>${name(t)}</b>`);
+ return out;
+}
+function drawPins(pts){
+ const o=$('overlay');o.querySelectorAll('.pin').forEach(e=>e.remove());
+ if(me){const g=el('g',{class:'pin'},o);el('circle',{cx:me.xy[0],cy:me.xy[1],r:14,fill:'#1a73e8',class:'pulse'},g);el('circle',{cx:me.xy[0],cy:me.xy[1],r:12,fill:'#1a73e8',stroke:'#fff','stroke-width':4},g)}
+ if(!pts)return;
+ const pin=(p,c,t)=>{const g=el('g',{class:'pin',transform:`translate(${p[0]} ${p[1]})`},o);
+  el('path',{d:'M0,0 C-6,-14 -20,-22 -20,-38 A20,20 0 1 1 20,-38 C20,-22 6,-14 0,0Z',fill:c,stroke:'#fff','stroke-width':3},g);
+  const tx=el('text',{y:-38,class:'lbl',style:'fill:#fff;stroke:none','font-size':18},g);tx.textContent=t};
+ if(from.value!=='me')pin(pts[0],'var(--band)','A');
+ pin(pts[pts.length-1],'var(--accent)','B');
+ const w=el('circle',{class:'pin',id:'walker',r:9,fill:'#fff',stroke:'var(--accent)','stroke-width':5},o);
+}
+function walk(pts){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const seg=pts.slice(1).map((p,i)=>d2(p,pts[i])),tot=seg.reduce((a,b)=>a+b,0),dur=Math.max(2500,tot*9);let t0=null;
+ const step=ts=>{t0??=ts;let s=((ts-t0)%(dur+800))/dur*tot;if(s>tot)s=tot;let i=0;while(i<seg.length-1&&s>seg[i]){s-=seg[i];i++}
+  const k=seg[i]?Math.min(1,s/seg[i]):0,p=[pts[i][0]+(pts[i+1][0]-pts[i][0])*k,pts[i][1]+(pts[i+1][1]-pts[i][1])*k];
+  const w=$('walker');if(w){w.setAttribute('cx',p[0]);w.setAttribute('cy',p[1])}walker=requestAnimationFrame(step)};
+ walker=requestAnimationFrame(step);
+}
+
+// ---------- ซูม/เลื่อน ----------
+const HOME={x:330,y:170,w:1350,h:1060};let vb={...HOME},anim=null;
+const setVB=()=>svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+const scale=()=>{const r=svg.getBoundingClientRect();return Math.max(vb.w/r.width,vb.h/r.height)};
+const toSvg=(cx,cy)=>{const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(svg.getScreenCTM().inverse())};
+function zoomAt(f,px,py){const nw=Math.min(2400,Math.max(220,vb.w*f));f=nw/vb.w;vb={x:px-(px-vb.x)*f,y:py-(py-vb.y)*f,w:vb.w*f,h:vb.h*f};setVB()}
+function goTo(t){cancelAnimationFrame(anim);const s={...vb},t0=performance.now(),D=matchMedia('(prefers-reduced-motion: reduce)').matches?0:450;
+ const f=ts=>{const k=D?Math.min(1,(ts-t0)/D):1,e=1-(1-k)**3;for(const p in vb)vb[p]=s[p]+(t[p]-s[p])*e;setVB();if(k<1)anim=requestAnimationFrame(f)};anim=requestAnimationFrame(f)}
+function fit(pts){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);let x1=Math.min(...xs)-90,x2=Math.max(...xs)+90,y1=Math.min(...ys)-110,y2=Math.max(...ys)+90;
+ let w=Math.max(x2-x1,520),h=Math.max(y2-y1,420);const r=svg.getBoundingClientRect(),ar=r.width/r.height;if(w/h<ar)w=h*ar;else h=w/ar;
+ goTo({x:(x1+x2)/2-w/2,y:(y1+y2)/2-h/2,w,h})}
+const ptrs=new Map();let moved=0,downEl=null,pinch=null;
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size===1){moved=0;downEl=e.target}cancelAnimationFrame(anim);svg.classList.add('drag');
+ if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])}}});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const old=ptrs.get(e.pointerId),nw=[e.clientX,e.clientY];ptrs.set(e.pointerId,nw);
+ if(ptrs.size===1){const s=scale(),dx=nw[0]-old[0],dy=nw[1]-old[1];moved+=Math.abs(dx)+Math.abs(dy);vb.x-=dx*s;vb.y-=dy*s;setVB()}
+ else if(ptrs.size===2&&pinch){moved=99;const [a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=toSvg((a[0]+b[0])/2,(a[1]+b[1])/2);zoomAt(pinch.d/d,m.x,m.y);pinch.d=d}});
+const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===0){svg.classList.remove('drag');if(moved<8)tap(e,downEl)}};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);moved=99;if(!ptrs.size)svg.classList.remove('drag')});
+svg.addEventListener('wheel',e=>{e.preventDefault();const p=toSvg(e.clientX,e.clientY);zoomAt(Math.exp(e.deltaY*0.0015),p.x,p.y)},{passive:false});
+$('zi').onclick=()=>zoomAt(.7,vb.x+vb.w/2,vb.y+vb.h/2);
+$('zo').onclick=()=>zoomAt(1/.7,vb.x+vb.w/2,vb.y+vb.h/2);
+$('zr').onclick=()=>goTo({...HOME});
+
+// ---------- การแตะ ----------
+let cur=null;
+function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',ms)}
+function tap(e,target){
+ if($('pick').checked){const p=toSvg(e.clientX,e.clientY);const s=`[${Math.round(p.x)},${Math.round(p.y)}]`;toast('พิกัด '+s,5000);try{navigator.clipboard.writeText(s)}catch(_){}return}
+ const g=target&&target.closest&&target.closest('[data-id]');
+ if(g)openCard(g.dataset.id);else closeCard();
+}
+function openCard(id){const p=byId[id];cur=id;$('cn').textContent=p.name;$('ci').textContent=p.info||(p.cat==='อาคาร'?'ยังไม่มีข้อมูลห้องในอาคารนี้':'');
+ document.querySelectorAll('.bld.sel').forEach(e=>e.classList.remove('sel'));document.querySelector(`.bld[data-id="${id}"]`)?.classList.add('sel');$('card').classList.add('on')}
+function closeCard(){cur=null;$('card').classList.remove('on');document.querySelectorAll('.bld.sel').forEach(e=>e.classList.remove('sel'))}
+$('cx').onclick=closeCard;
+$('cTo').onclick=()=>{to.value=cur;if(from.value===cur)from.value=cur==='gate-front'?'gate-back':'gate-front';closeCard();route()};
+$('cFrom').onclick=()=>{from.value=cur;if(to.value===cur)to.value='';closeCard();route()};
+svg.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset?.id){e.preventDefault();openCard(e.target.dataset.id)}});
+from.onchange=route;to.onchange=route;
+$('swap').onclick=()=>{if(from.value==='me'){toast('ปลายทางเป็นตำแหน่ง GPS ไม่ได้');return}const a=from.value;from.value=to.value||a;to.value=a;route()};
+$('q').oninput=renderList;
+$('list').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const id=b.dataset.go;
+ if(from.value===id)from.value=id==='gate-front'?'gate-back':'gate-front';to.value=id;route();
+ if(innerWidth<900)$('mapWrap').scrollIntoView({behavior:'smooth'})};
+
+// ---------- GPS ----------
+const gm=$('gpsMsg');let watch=null;
+$('gps').onclick=()=>{
+ if(!('geolocation' in navigator)){gm.className='msg warn';gm.textContent='อุปกรณ์นี้ไม่รองรับ GPS — เลือกจุดเริ่มต้นจากรายการ หรือแตะอาคารที่อยู่ใกล้คุณแล้วกด "เริ่มจากที่นี่"';return}
+ gm.className='msg';gm.textContent='กำลังหาตำแหน่ง…';
+ if(watch!==null)navigator.geolocation.clearWatch(watch);
+ watch=navigator.geolocation.watchPosition(pos=>{
+  const xy=toXY(pos.coords.longitude,pos.coords.latitude);
+  if(!inside(xy,wallBig)){gm.className='msg warn';gm.textContent=`ตอนนี้คุณอยู่นอกโรงเรียน (ความแม่นยำ ±${Math.round(pos.coords.accuracy)} ม.) — เข้าทางประตูหน้า ถนนหลักเมือง แล้วเริ่มนำทางจากประตูหน้า`;
+   me=null;fillSelects();from.value='gate-front';route();return}
+  const first=!me;me={xy};fillSelects();if(first)from.value='me';
+  gm.className='msg';gm.textContent=`พบตำแหน่งของคุณแล้ว (ความแม่นยำ ±${Math.round(pos.coords.accuracy)} ม.)`;
+  route();if(!to.value)drawPins();
+ },err=>{gm.className='msg warn';gm.textContent='ใช้ตำแหน่งไม่ได้ ('+(err.code===1?'ไม่ได้รับอนุญาต':'หาตำแหน่งไม่พบ')+') — เลือกจุดเริ่มต้นจากรายการ หรือแตะอาคารที่อยู่ใกล้คุณแล้วกด "เริ่มจากที่นี่"'},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+};
+
+// ---------- เริ่มต้น: รับ #from-xxx / #to-xxx จาก QR ----------
+function fromHash(){const h=decodeURIComponent(location.hash.slice(1));const m=h.match(/^(from|to)-(.+)$/);
+ if(m&&byId[m[2]]){if(m[1]==='from'){from.value=m[2];if(to.value===m[2])to.value='';toast('จุดเริ่มต้น: '+byId[m[2]].name)}else{to.value=m[2];if(from.value===m[2])from.value='gate-back'}return true}return false}
+if(!fromHash()){try{const s=JSON.parse(localStorage.getItem('swk-route')||'null');if(s&&byId[s.t]){if(byId[s.f])from.value=s.f;to.value=s.t}}catch(e){}}
+addEventListener('hashchange',()=>{fromHash();route()});
+route();
+}
+</script>
+</body>
+</html>
